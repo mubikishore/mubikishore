@@ -1,1 +1,20 @@
-{"about":"A filmmaker and cinematographer building stories through moving images, still photographs and whatever else feels worth making.","email":"contact@mubikishore.com","instagram":"https://www.instagram.com/mubikishore/","location":"Chennai / India","name":"MUBIKISHORE","tagline":"FILMMAKER / CINEMATOGRAPHER / PHOTOGRAPHER"}
+{
+  "name": "MUBIKISHORE",
+  "tagline": "CREATOR / FILMMAKER / CINEMATOGRAPHER / PHOTOGRAPHER",
+  "location": "Chennai / India",
+  "about": "A filmmaker and cinematographer building stories through moving images, still photographs and whatever else feels worth making.",
+  "instagram": "https://www.instagram.com/mubikishore/?hl=en",
+  "email": "mubikishore.work@gmail.com",
+  "hero_images": [
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/918e50ee-dc30-4319-b6fb-b35e4bcc4b5f-10.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/b22dd90d-cb50-430c-aacd-65365639754e-9.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/0356e9e6-6462-4d6f-a301-6b1030db627e-8.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/7705cd6d-c81b-45a3-bb53-3168648b266d-7.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/3a55702d-c952-47bd-9f46-3f57505b7f57-6.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/38763df3-5ddb-4584-b8ee-924dd3b3cb6d-5.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/32a45368-52f8-41ba-90cc-89b5130619ec-3.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/6202b2e4-c357-4170-936f-6fab694a4a01-2.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/216fd787-a782-4732-9366-f9a50f11303b-1.webp",
+    "https://ycchdnnugjacqaqojtvp.supabase.co/storage/v1/object/public/media/site/hero-images/1f084ad3-3528-4c7f-a153-7f98a7fa5d3c-4.webp"
+  ]
+}
