@@ -318,11 +318,8 @@ permalink: /project.html
 }
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/admin/config.js"></script>
-
 <script>
-(async function () {
+(function () {
   const slug = new URLSearchParams(location.search).get("slug");
 
   const title = document.getElementById("project-title");
@@ -472,15 +469,9 @@ permalink: /project.html
     return;
   }
 
+  const allProjects = {{ (projects | selectattr("published") | list) | dump | safe }};
   try {
-    const { data, error } = await MUBI_SUPABASE
-      .from("projects")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true)
-      .maybeSingle();
-
-    if (error) throw error;
+    const data = allProjects.find(project => project.slug === slug);
 
     if (!data) {
       title.textContent = "Project not found";
@@ -489,13 +480,7 @@ permalink: /project.html
 
 // PREVIOUS / NEXT PROJECT NAVIGATION
 try {
-  const { data: projects, error: projectsError } = await MUBI_SUPABASE
-    .from("projects")
-    .select("title, slug, date")
-    .eq("published", true)
-    .order("date", { ascending: false, nullsFirst: false });
-
-  if (projectsError) throw projectsError;
+  const projects = allProjects;
 
   const currentIndex = projects.findIndex(
     project => project.slug === slug

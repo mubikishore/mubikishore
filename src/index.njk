@@ -19,19 +19,28 @@ layout: base.njk
   </div>
 </section>
 
+{% set publishedProjects = projects | selectattr("published") | list %}
 <section class="section" id="work">
   <div class="head">
     <span>01 / Selected Work</span>
-    <span id="project-count">Loading…</span>
+    <span id="project-count">{{ publishedProjects.length }} projects</span>
   </div>
   <p class="intro">Films, collaborations, experiments and things made along the way.</p>
   <div class="work" id="cms-projects">
+    {% for project in publishedProjects %}
+    <a class="row" href="/project.html?slug={{ project.slug | urlencode }}">
+      <span class="meta">{{ project.year }}</span>
+      <span class="title">{{ project.title }}</span>
+      <span class="meta date">{{ project.date | readableDate }}</span>
+      <span>→</span>
+    </a>
+    {% else %}
     <div class="row">
       <span class="meta">—</span>
-      <span class="title">Loading projects…</span>
-      <span class="meta date"></span>
-      <span>→</span>
+      <span class="title">No published projects yet.</span>
+      <span></span><span>→</span>
     </div>
+    {% endfor %}
   </div>
 </section>
 
@@ -40,8 +49,24 @@ layout: base.njk
     <span>02 / Store</span>
     <span>Objects / prints / editions</span>
   </div>
+  {% set publishedProducts = products | selectattr("published") | list %}
   <div class="grid store" id="cms-products">
-    <p class="meta">Loading products…</p>
+    {% for product in publishedProducts %}
+      {% set content %}
+        <div class="product-img">
+          {% if product.image %}<img src="{{ product.image }}" alt="{{ product.title }}" loading="lazy">{% else %}<span class="ph">[ product image ]</span>{% endif %}
+        </div>
+        <div class="product-info">
+          <div class="title">{{ product.title or "Untitled product" }}</div>
+          {% if product.description %}<p class="meta">{{ product.description }}</p>{% endif %}
+          {% if product.price %}<div class="meta">{{ product.price }}</div>{% endif %}
+          {% if product.link_url %}<span class="product-link-label">View item ↗</span>{% endif %}
+        </div>
+      {% endset %}
+      {% if product.link_url %}<a class="product" href="{{ product.link_url }}" target="_blank" rel="noopener noreferrer">{{ content | safe }}</a>{% else %}<article class="product">{{ content | safe }}</article>{% endif %}
+    {% else %}
+    <p class="meta">Prints and editions coming soon.</p>
+    {% endfor %}
   </div>
 </section>
 
@@ -50,8 +75,19 @@ layout: base.njk
     <span>03 / Other Things</span>
     <span>35mm / BTS / photography / tests</span>
   </div>
+  {% set publishedOther = other | selectattr("published") | list %}
   <div class="grid" id="cms-other">
-    <p class="meta">Loading other content…</p>
+    {% for item in publishedOther %}
+    <button class="tile other-tile" type="button" data-other-index="{{ loop.index0 }}" aria-label="Preview {{ item.title or 'photograph' }}">
+      {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">{% else %}<span class="ph">{{ item.type or "Photography" }}</span>{% endif %}
+      <span class="other-tile-caption">
+        <span class="other-tile-title">{{ item.title or "Untitled" }}</span>
+        {% if item.caption %}<span class="meta">{{ item.caption }}</span>{% endif %}
+      </span>
+    </button>
+    {% else %}
+    <p class="meta">35mm frames and behind-the-scenes moments coming soon.</p>
+    {% endfor %}
   </div>
 </section>
 
@@ -668,20 +704,8 @@ body.other-viewer-open {
 }
 
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/admin/config.js"></script>
-
 <script>
-(async function () {
-  const db = window.MUBI_SUPABASE;
-
-  const escapeHtml = value => String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-
+(function () {
   function safeUrl(value) {
     if (!value) return "";
     try {
@@ -692,146 +716,32 @@ body.other-viewer-open {
     }
   }
 
-  function showSectionError(id, message) {
-    const element = document.getElementById(id);
-    if (element) {
-      element.innerHTML = `<p class="meta">${escapeHtml(message)}</p>`;
-    }
-  }
-
-  if (!db) {
-    document.getElementById("project-count").textContent = "Database unavailable";
-    showSectionError("cms-projects", "Could not connect to the content database.");
-    showSectionError("cms-products", "Could not connect to the content database.");
-    showSectionError("cms-other", "Could not connect to the content database.");
-    return;
-  }
-
-  // SELECTED WORK
-  try {
-    const { data, error } = await db
-      .from("projects")
-      .select("title, slug, date, year, published")
-      .eq("published", true)
-      .order("date", { ascending: false, nullsFirst: false });
-
-    if (error) throw error;
-
-    const projects = data || [];
-    document.getElementById("project-count").textContent =
-      `${projects.length} projects`;
-
-    document.getElementById("cms-projects").innerHTML = projects.length
-      ? projects.map(project => {
-          const date = project.date
-            ? new Date(project.date + "T00:00:00").toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric"
-              })
-            : "";
-
-          return `
-            <a class="row" href="/project.html?slug=${encodeURIComponent(project.slug || "")}">
-              <span class="meta">${escapeHtml(project.year || "")}</span>
-              <span class="title">${escapeHtml(project.title || "Untitled project")}</span>
-              <span class="meta date">${escapeHtml(date)}</span>
-              <span>→</span>
-            </a>`;
-        }).join("")
-      : `<div class="row">
-          <span class="meta">—</span>
-          <span class="title">No published projects yet.</span>
-          <span></span><span>→</span>
-        </div>`;
-
-    // Reveal project rows as they enter the viewport
-    const projectRows = document.querySelectorAll("#cms-projects .row");
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      projectRows.forEach(row => row.classList.add("is-visible"));
-    } else if ("IntersectionObserver" in window) {
-      const rowObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      }, {
-        threshold: 0.05
+  // Reveal project rows as they enter the viewport
+  const projectRows = document.querySelectorAll("#cms-projects .row");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    projectRows.forEach(row => row.classList.add("is-visible"));
+  } else if ("IntersectionObserver" in window) {
+    const rowObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
       });
-
-      projectRows.forEach((row, index) => {
-        row.style.transitionDelay = `${Math.min(index * 70, 490)}ms`;
-        rowObserver.observe(row);
-      });
-    } else {
-      projectRows.forEach(row => row.classList.add("is-visible"));
-    }
-  } catch (error) {
-    console.error("Projects:", error);
-    document.getElementById("project-count").textContent = "Projects unavailable";
-    showSectionError("cms-projects", "Could not load projects.");
-  }
-  // STORE PRODUCTS
-  try {
-    const { data, error } = await db
-      .from("products")
-      .select("*")
-      .eq("published", true)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    const products = data || [];
-    const container = document.getElementById("cms-products");
-
-    container.innerHTML = products.length
-      ? products.map(product => {
-          const image = safeUrl(product.image);
-          const link = safeUrl(product.link_url);
-
-          const content = `
-            <div class="product-img">
-              ${image
-                ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.title || "")}" loading="lazy">`
-                : `<span class="ph">[ product image ]</span>`}
-            </div>
-            <div class="product-info">
-              <div class="title">${escapeHtml(product.title || "Untitled product")}</div>
-              ${product.description
-                ? `<p class="meta">${escapeHtml(product.description)}</p>`
-                : ""}
-              ${product.price
-                ? `<div class="meta">${escapeHtml(product.price)}</div>`
-                : ""}
-              ${link ? `<span class="product-link-label">View item ↗</span>` : ""}
-            </div>`;
-
-          return link
-            ? `<a class="product" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${content}</a>`
-            : `<article class="product">${content}</article>`;
-        }).join("")
-      : '<p class="meta">No published products yet.</p>';
-  } catch (error) {
-    console.error("Products:", error);
-    showSectionError("cms-products", "Products could not be loaded.");
+    }, { threshold: 0.05 });
+    projectRows.forEach((row, index) => {
+      row.style.transitionDelay = `${Math.min(index * 70, 490)}ms`;
+      rowObserver.observe(row);
+    });
+  } else {
+    projectRows.forEach(row => row.classList.add("is-visible"));
   }
 
-  // OTHER CONTENT + POLAROID VIEWER
-  try {
-    const { data, error } = await db
-      .from("other_content")
-      .select("*")
-      .eq("published", true)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    const items = data || [];
-    const container = document.getElementById("cms-other");
-    const viewer = document.getElementById("other-viewer");
+  // OTHER CONTENT POLAROID VIEWER (items embedded at build time)
+  const items = {{ (other | selectattr("published") | list) | dump | safe }};
+  const container = document.getElementById("cms-other");
+  const viewer = document.getElementById("other-viewer");
+  if (container && viewer && items.length) {
     const viewerImage = document.getElementById("other-viewer-image");
     const viewerTitle = document.getElementById("other-viewer-title");
     const viewerCaption = document.getElementById("other-viewer-caption");
@@ -842,30 +752,11 @@ body.other-viewer-open {
     let activeIndex = 0;
     let previousFocus = null;
 
-    container.innerHTML = items.length
-      ? items.map((item, index) => {
-          const image = safeUrl(item.image);
-          return `
-            <button class="tile other-tile" type="button" data-other-index="${index}" aria-label="Preview ${escapeHtml(item.title || "photograph")}">
-              ${image
-                ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title || "")}" loading="lazy">`
-                : `<span class="ph">${escapeHtml(item.type || "Photography")}</span>`}
-              <span class="other-tile-caption">
-                <span class="other-tile-title">${escapeHtml(item.title || "Untitled")}</span>
-                ${item.caption ? `<span class="meta">${escapeHtml(item.caption)}</span>` : ""}
-              </span>
-            </button>`;
-        }).join("")
-      : '<p class="meta">No published content yet.</p>';
-
     function renderItem(index) {
-      if (!items.length) return;
-
       activeIndex = (index + items.length) % items.length;
       const item = items[activeIndex];
       const image = safeUrl(item.image);
       const link = safeUrl(item.link_url);
-
       viewerImage.src = image || "";
       viewerImage.alt = item.title || "Photography";
       viewerImage.parentElement.hidden = !image;
@@ -874,11 +765,9 @@ body.other-viewer-open {
       viewerType.textContent = item.type || "Photography";
       viewerCount.textContent =
         `${String(activeIndex + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
-
       viewerLink.href = link || "#";
       viewerLink.hidden = !link;
     }
-
     function openViewer(index) {
       previousFocus = document.activeElement;
       renderItem(index);
@@ -886,158 +775,74 @@ body.other-viewer-open {
       document.body.classList.add("other-viewer-open");
       closeButton.focus();
     }
-
     function closeViewer() {
       viewer.hidden = true;
       document.body.classList.remove("other-viewer-open");
-
-      if (previousFocus && typeof previousFocus.focus === "function") {
-        previousFocus.focus();
-      }
+      if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
     }
     container.addEventListener("click", event => {
       const tile = event.target.closest("[data-other-index]");
       if (tile) openViewer(Number(tile.dataset.otherIndex));
     });
-
     closeButton.addEventListener("click", closeViewer);
-
-    document.getElementById("other-viewer-prev").addEventListener("click", () => {
-      renderItem(activeIndex - 1);
-    });
-
-    document.getElementById("other-viewer-next").addEventListener("click", () => {
-      renderItem(activeIndex + 1);
-    });
-
-    viewer.addEventListener("click", event => {
-      if (event.target === viewer) closeViewer();
-    });
-
+    document.getElementById("other-viewer-prev").addEventListener("click", () => renderItem(activeIndex - 1));
+    document.getElementById("other-viewer-next").addEventListener("click", () => renderItem(activeIndex + 1));
+    viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
     document.addEventListener("keydown", event => {
       if (viewer.hidden) return;
       if (event.key === "Escape") closeViewer();
       if (event.key === "ArrowLeft") renderItem(activeIndex - 1);
       if (event.key === "ArrowRight") renderItem(activeIndex + 1);
     });
-  } catch (error) {
-    console.error("Other content:", error);
-    showSectionError("cms-other", "Other content could not be loaded.");
   }
 
-
-  // HOMEPAGE HERO IMAGE COLLECTION
-  try {
-    const { data, error } = await db
-      .from("site_settings")
-      .select("hero_images, instagram, email")
-      .order("id", { ascending: true })
-      .limit(1);
-
-    if (error) throw error;
-const settings = data && data[0];
-   // Update Instagram link
-const instagramLink = document.getElementById("site-instagram");
-const instagramValue = String(settings?.instagram || "").trim();
-
-if (instagramLink && instagramValue) {
-  const instagramUrl = instagramValue.startsWith("http")
-    ? instagramValue
-    : `https://${instagramValue}`;
-
-  instagramLink.href = instagramUrl;
-}
-
-// Update email link
-const emailLink = document.getElementById("site-email");
-const emailAddress = String(settings?.email || "").trim();
-
-if (emailLink && emailAddress) {
-  emailLink.href = `mailto:${emailAddress}`;
-  emailLink.textContent = emailAddress;
-}
-    const hero = document.getElementById("hero-media");
-
-    // hero_images may be stored as an array or as a JSON string
-    // (mirrors the handling in admin/settings.html).
-    let savedImages = settings?.hero_images || [];
-
-    if (typeof savedImages === "string") {
-      try {
-        savedImages = JSON.parse(savedImages);
-      } catch {
-        savedImages = [];
+  // HOMEPAGE HERO IMAGE COLLECTION (embedded at build time)
+  const hero = document.getElementById("hero-media");
+  const images = ({{ site.hero_images | dump | safe }} || []).map(safeUrl).filter(Boolean);
+  if (hero && images.length) {
+    let currentIndex = Math.floor(Math.random() * images.length);
+    let isShowing = false;
+    const layers = [0, 1].map(() => {
+      const img = document.createElement("img");
+      img.alt = "MUBIKISHORE selected work";
+      img.loading = "eager";
+      img.fetchPriority = "high";
+      img.decoding = "async";
+      return img;
+    });
+    hero.replaceChildren(...layers);
+    function showHeroImage(index, attemptsLeft) {
+      if (attemptsLeft <= 0) {
+        if (!isShowing) hero.replaceChildren();
+        return;
       }
-    }
-
-    const images = Array.isArray(savedImages)
-      ? savedImages.map(safeUrl).filter(Boolean)
-      : [];
-
-    if (hero && images.length) {
-      let currentIndex = Math.floor(Math.random() * images.length);
-      let isShowing = false;
-
-      // Two stacked layers so the current image stays visible
-      // until the next one has loaded, then they crossfade.
-      const layers = [0, 1].map(() => {
-        const img = document.createElement("img");
-        img.alt = "MUBIKISHORE selected work";
-        img.loading = "eager";
-        img.fetchPriority = "high";
-        img.decoding = "async";
-        return img;
-      });
-
-      hero.replaceChildren(...layers);
-
-      function showHeroImage(index, attemptsLeft) {
-        if (attemptsLeft <= 0) {
-          // Every image failed: keep whatever is showing, or fall
-          // back to the plain gradient background.
-          if (!isShowing) hero.replaceChildren();
-          return;
-        }
-
-        const nextImage = images[index];
-        const preload = new Image();
-
-        preload.onload = () => {
-          const incoming =
-            layers.find(layer => !layer.classList.contains("is-active")) ||
-            layers[0];
-
-          incoming.src = nextImage;
-
-          requestAnimationFrame(() => {
-            incoming.classList.add("is-active");
-            layers.forEach(layer => {
-              if (layer !== incoming) layer.classList.remove("is-active");
-            });
+      const nextImage = images[index];
+      const preload = new Image();
+      preload.onload = () => {
+        const incoming =
+          layers.find(layer => !layer.classList.contains("is-active")) || layers[0];
+        incoming.src = nextImage;
+        requestAnimationFrame(() => {
+          incoming.classList.add("is-active");
+          layers.forEach(layer => {
+            if (layer !== incoming) layer.classList.remove("is-active");
           });
-
-          currentIndex = index;
-          isShowing = true;
-        };
-
-        preload.onerror = () => {
-          console.warn("Could not load hero image:", nextImage);
-          showHeroImage((index + 1) % images.length, attemptsLeft - 1);
-        };
-
-        preload.src = nextImage;
-      }
-
-      showHeroImage(currentIndex, images.length);
-
-      if (images.length > 1) {
-        setInterval(() => {
-          showHeroImage((currentIndex + 1) % images.length, images.length);
-        }, 7000);
-      }
+        });
+        currentIndex = index;
+        isShowing = true;
+      };
+      preload.onerror = () => {
+        console.warn("Could not load hero image:", nextImage);
+        showHeroImage((index + 1) % images.length, attemptsLeft - 1);
+      };
+      preload.src = nextImage;
     }
-  } catch (error) {
-    console.error("Hero images:", error);
+    showHeroImage(currentIndex, images.length);
+    if (images.length > 1) {
+      setInterval(() => {
+        showHeroImage((currentIndex + 1) % images.length, images.length);
+      }, 7000);
+    }
   }
 })();
 </script>
