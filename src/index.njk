@@ -33,6 +33,7 @@ layout: base.njk
       <span class="title">{{ project.title }}</span>
       <span class="meta date">{{ project.date | readableDate }}</span>
       <span>→</span>
+      {% if project.hero %}<img class="row-preview" src="{{ project.hero }}" alt="" loading="lazy" aria-hidden="true">{% endif %}
     </a>
     {% else %}
     <div class="row">
@@ -138,17 +139,21 @@ layout: base.njk
 <style>
 /* HERO */
 .hero {
-  min-height: 750px;
-  padding-top: 50px;
-  padding-bottom: 60px;
+  position: relative;
+  height: 100svh;
+  min-height: 100svh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 .hero-box {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  height: 75vh !important;
-  min-height: 650px !important;
-  max-height: 850px !important;
+  flex: 1;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -188,12 +193,9 @@ layout: base.njk
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(0,0,0,.18) 0%,
-    rgba(0,0,0,.08) 45%,
-    rgba(0,0,0,.38) 100%
-  );
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 52%, rgba(0,0,0,.42), rgba(0,0,0,0) 70%),
+    linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.55) 100%);
 }
 
 .hero-copy {
@@ -203,11 +205,11 @@ layout: base.njk
   padding: 55px 36px;
   text-align: center;
   pointer-events: none;
-  transform: translateY(30px);
+  transform: none;
 }
 
 .hero-copy .eyebrow {
-  margin-bottom: 45px;
+  margin-bottom: 28px;
   color: #f1f0ec;
   text-shadow: 0 1px 12px rgba(0,0,0,.45);
 }
@@ -216,15 +218,22 @@ layout: base.njk
   margin: 0;
   color: #f1f0ec;
   font-size: clamp(64px, 12vw, 160px);
-  line-height: .78;
+  line-height: .85;
   letter-spacing: -.085em;
   font-weight: 500;
-  text-shadow: 0 2px 24px rgba(0,0,0,.16);
+  text-shadow: 0 2px 30px rgba(0,0,0,.55);
 }
 
 .hero-meta {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 2;
   gap: 12px;
-  margin-top: 24px;
+  margin: 0;
+  padding: 18px 22px;
+  color: #e8e6e1;
+  text-shadow: 0 1px 10px rgba(0,0,0,.7);
+  pointer-events: none;
 }
 
 /* CLICKABLE OTHER PHOTOS */
@@ -283,7 +292,7 @@ layout: base.njk
   display: block;
   margin-top: 5px;
   color: rgba(255,255,255,.72);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
   text-transform: none;
 }
@@ -429,7 +438,7 @@ body.other-viewer-open {
 /* MOBILE */
 @media (max-width: 700px) {
   .hero-box {
-    min-height: 70vh;
+    min-height: 0;
   }
 
   .hero-copy {
@@ -437,8 +446,8 @@ body.other-viewer-open {
   }
 
   .hero-copy .eyebrow {
-    margin-bottom: 35px;
-    font-size: 10px;
+    margin-bottom: 22px;
+    font-size: 12px;
   }
 
   .hero-copy h1 {
@@ -446,7 +455,8 @@ body.other-viewer-open {
   }
 
   .hero-meta {
-    font-size: 9px;
+    font-size: 12px;
+    padding: 14px;
   }
 
   .other-viewer {
@@ -519,7 +529,7 @@ body.other-viewer-open {
 }
 
 #work .meta {
-  color: #999999;
+  color: #5f5f5f;
 }
 
 
@@ -558,8 +568,8 @@ body.other-viewer-open {
 #other {
   background: #F5F5F3;
   color: #111111;
-  padding-top: 35px;
-  padding-bottom: 10px;
+  padding-top: 64px;
+  padding-bottom: 48px;
 }
 
 #other .head {
@@ -568,7 +578,7 @@ body.other-viewer-open {
 }
 
 #other .head span:last-child {
-  color: #777777;
+  color: #5f5f5f;
 }
 
 /* Horizontal photograph row */
@@ -637,14 +647,14 @@ body.other-viewer-open {
 #cms-other .other-tile-caption .meta {
   display: block;
   margin-top: 5px;
-  color: #888888;
-  font-size: 10px;
+  color: #666666;
+  font-size: 12px;
   line-height: 1.4;
 }
 
 /* Reduce the space before About */
 #about {
-  padding-top: 55px;
+  padding-top: 64px;
 }
 
 /* Mobile */
@@ -699,8 +709,39 @@ body.other-viewer-open {
 /* REDUCE STORE SECTION SPACING */
 
 #store {
-  padding-top: 55px;
-  padding-bottom: 35px;
+  padding-top: 64px;
+  padding-bottom: 48px;
+}
+
+/* LAYOUT FIX: constrain wide content + hover preview */
+.section .head, .section .intro, .section .work, .section .grid, .section .about {
+  max-width: 1500px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#cms-projects .row { position: relative; }
+.row-preview { display: none; }
+@media (hover: hover) and (min-width: 900px) {
+  .row-preview {
+    display: block;
+    position: absolute;
+    right: 250px;
+    top: 50%;
+    width: 260px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transform: translateY(-50%) rotate(-1.5deg) scale(.96);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 5;
+    box-shadow: 0 18px 50px rgba(0,0,0,.35);
+  }
+  #cms-projects .row:hover .row-preview,
+  #cms-projects .row:focus-visible .row-preview {
+    opacity: 1;
+    transform: translateY(-50%) rotate(-1.5deg) scale(1);
+  }
 }
 
 </style>
