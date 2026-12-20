@@ -53,6 +53,15 @@
 .inv-paper .paper-total{display:flex;justify-content:space-between;padding:7px 0;font-size:13px}
 .inv-paper .paper-grand{border-top:1px solid #111;padding-top:13px;font-size:18px}
 .inv-paper .paper-foot{border-top:1px solid #ddd;padding-top:20px;margin-top:40px;font-size:11px;color:#555;line-height:1.7}
+.inv-status.paid{border-color:#3f6b4f;color:#9fd3ae}
+.inv-status.overdue{border-color:#7a3b3b;color:#e5a3a3}
+.inv-status.sent{border-color:#6b5a2e;color:#e3cd8f}
+.inv-status.partially_paid{border-color:#35506b;color:#a3c3e5}
+.inv-payhist{max-width:900px;margin:18px auto}
+.inv-payhist table{width:100%;border-collapse:collapse}
+.inv-payhist th,.inv-payhist td{text-align:left;padding:10px;border-bottom:1px solid #242424;font-size:12px}
+.inv-upi-qr{text-align:center;margin-top:14px}
+.inv-upi-qr img{background:#fff;padding:8px}
 @media(max-width:800px){.inv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-paper{padding:18px}.inv-paper .paper-head,.inv-paper .paper-meta{display:block}.inv-paper .paper-meta>div{margin:18px 0}}
 @media(max-width:520px){.inv-grid,.inv-summary{grid-template-columns:1fr}.inv-summary>div{min-height:80px}.inv-summary strong{margin-top:12px}}
 @media print{
@@ -120,6 +129,7 @@
     <option value="partially_paid">Partially paid</option>
     <option value="overdue">Overdue</option>
    </select>
+   <button class="inv-btn" id="export-csv">EXPORT CSV</button>
    <button class="inv-btn primary" id="create-invoice">CREATE INVOICE</button>
   </div>
   <div id="invoice-list" class="inv-table-wrap"><div class="inv-empty">Loading invoices…</div></div>
@@ -229,6 +239,9 @@
   <div class="inv-toolbar no-print">
    <button class="inv-btn" id="back-to-list">← BACK</button>
    <div class="inv-actions">
+    <button class="inv-btn" id="copy-summary">COPY SUMMARY</button>
+    <button class="inv-btn" id="duplicate-invoice">DUPLICATE</button>
+    <button class="inv-btn" id="mark-sent">MARK AS SENT</button>
     <button class="inv-btn" id="record-payment">RECORD PAYMENT</button>
     <button class="inv-btn primary" id="print-invoice">PRINT / SAVE PDF</button>
    </div>
@@ -247,6 +260,7 @@
    </form>
   </div>
   <div id="invoice-paper"></div>
+  <div id="payment-history" class="inv-payhist no-print"></div>
  </section>
 </main>
 </div>
@@ -285,6 +299,27 @@
     '"': "&quot;",
     "'": "&#39;"
   })[c]);
+
+  function amountInWords(num) {
+    const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+      "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+    const two = n => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? " " + ones[n % 10] : "");
+    const three = n => (Math.floor(n / 100) ? ones[Math.floor(n / 100)] + " Hundred" + (n % 100 ? " " : "") : "") + (n % 100 ? two(n % 100) : "");
+    let n = Math.round(Number(num) || 0);
+    if (!n) return "Zero Rupees Only";
+    const parts = [];
+    const crore = Math.floor(n / 10000000); n %= 10000000;
+    const lakh = Math.floor(n / 100000); n %= 100000;
+    const thousand = Math.floor(n / 1000); n %= 1000;
+    if (crore) parts.push(two(crore) + " Crore");
+    if (lakh) parts.push(two(lakh) + " Lakh");
+    if (thousand) parts.push(two(thousand) + " Thousand");
+    if (n) parts.push(three(n));
+    return parts.join(" ") + " Rupees Only";
+  }
+
+  const sameId = (a, b) => String(a) === String(b);
 
   let clients = [];
   let invoices = [];
@@ -343,6 +378,71 @@
   };
 
   $("print-invoice").onclick = () => window.print();
+
+  $("copy-summary").onclick = async () => {
+    if (!currentInvoice) return;
+    const inv = currentInvoice;
+    const balance = Math.max(0, Number(inv.total) - Number(inv.amount_paid || 0));
+    const text = [
+      "Invoice " + inv.invoice_number + " — " + clientName(inv),
+      "Total: " + money(inv.total) + " | Paid: " + money(inv.amount_paid) + " | Balance due: " + money(balance),
+      "Due date: " + inv.due_date,
+      (inv.business_snapshot && inv.business_snapshot.upi_id) ? "UPI: " + inv.business_snapshot.upi_id : "",
+      "Thank you!"
+    ].filter(Boolean).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      say("Summary copied — paste it into WhatsApp or email.");
+    } catch (e) {
+      say(text);
+    }
+  };
+
+  $("mark-sent").onclick = async () => {
+    if (!currentInvoice) return;
+    try {
+      const { error } = await db.from("invoices")
+        .update({ status: "sent", updated_at: new Date().toISOString() })
+        .eq("id", currentInvoice.id);
+      if (error) throw error;
+      const invoiceId = currentInvoice.id;
+      await loadInvoices();
+      await openInvoice(invoiceId);
+      say("Marked as sent.");
+    } catch (error) {
+      say("Could not update: " + (error.message || String(error)));
+    }
+  };
+
+  $("duplicate-invoice").onclick = async () => {
+    if (!currentInvoice) return;
+    const inv = currentInvoice;
+    editInvoice(inv.id);
+    $("invoice-id").value = "";
+    $("invoice-number").value = "";
+    $("invoice-status-hidden").value = "draft";
+    $("form-title").textContent = "New invoice (copy of " + inv.invoice_number + ")";
+    $("invoice-date").value = today();
+    const due = new Date(today() + "T12:00:00");
+    due.setDate(due.getDate() + 7);
+    $("due-date").value = due.toLocaleDateString("en-CA");
+    say("Duplicated as a new draft — check the dates and save.");
+  };
+
+  $("export-csv").onclick = () => {
+    const head = ["Invoice", "Client", "Invoice date", "Due date", "Subtotal", "Tax %", "Tax", "Total", "Paid", "Balance", "Status"];
+    const lines = invoices.map(inv => [
+      inv.invoice_number, clientName(inv), inv.invoice_date, inv.due_date,
+      inv.subtotal, inv.tax_percent, inv.tax_amount, inv.total, inv.amount_paid || 0,
+      Math.max(0, Number(inv.total) - Number(inv.amount_paid || 0)), inv.status
+    ].map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(","));
+    const blob = new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "invoices-" + today() + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   $("save-sent").onclick = () => {
     $("invoice-status-hidden").value = "sent";
@@ -429,7 +529,13 @@
 
     if (error) throw error;
 
-    settings = data || {};
+    settings = Object.assign({
+      business_name: "MUBIKISHORE",
+      business_email: "mubikishore.work@gmail.com",
+      invoice_prefix: "MUBI",
+      default_terms: "Payment due within 7 days.",
+      default_tax_percent: 0
+    }, data || {});
 
     const fields = {
       "business-name": "business_name",
@@ -536,8 +642,8 @@
       <table class="inv-table">
         <thead>
           <tr>
-            <th>INVOICE</th><th>CLIENT</th><th>DATE</th>
-            <th>TOTAL</th><th>STATUS</th><th>ACTIONS</th>
+            <th>INVOICE</th><th>CLIENT</th><th>DATE</th><th>DUE</th>
+            <th>TOTAL</th><th>BALANCE</th><th>STATUS</th><th>ACTIONS</th>
           </tr>
         </thead>
         <tbody>
@@ -546,8 +652,10 @@
               <td><strong>${esc(invoice.invoice_number)}</strong></td>
               <td>${esc(clientName(invoice))}</td>
               <td>${esc(invoice.invoice_date)}</td>
+              <td>${esc(invoice.due_date)}</td>
               <td>${money(invoice.total)}</td>
-              <td><span class="inv-status">${esc(invoice.status.replace("_", " "))}</span></td>
+              <td>${money(Math.max(0, Number(invoice.total) - Number(invoice.amount_paid || 0)))}</td>
+              <td><span class="inv-status ${esc(invoice.status)}">${esc(invoice.status.replace("_", " "))}</span></td>
               <td>
                 <div class="inv-actions">
                   <button class="inv-btn open-invoice" data-id="${invoice.id}">OPEN</button>
@@ -563,8 +671,9 @@
   }
 
   function renderSummary() {
-    const total = invoices.reduce((sum, invoice) =>
-      sum + Number(invoice.total || 0), 0);
+    const total = invoices
+      .filter(invoice => invoice.status !== "draft")
+      .reduce((sum, invoice) => sum + Number(invoice.total || 0), 0);
 
     const paid = invoices.reduce((sum, invoice) =>
       sum + Number(invoice.amount_paid || 0), 0);
@@ -611,13 +720,14 @@
   }
 
   function editInvoice(id) {
-    const invoice = invoices.find(item => item.id === id);
+    const invoice = invoices.find(item => sameId(item.id, id));
     if (!invoice) return;
 
     $("invoice-form").reset();
     $("invoice-id").value = invoice.id;
     $("invoice-number").value = invoice.invoice_number;
-    $("invoice-status-hidden").value = invoice.status || "draft";
+    $("invoice-status-hidden").value =
+      invoice.status === "overdue" ? "sent" : (invoice.status || "draft");
     $("form-title").textContent = "Edit " + invoice.invoice_number;
 
     $("client-select").value = invoice.client_id || "";
@@ -646,7 +756,7 @@
   }
 
   async function openInvoice(id) {
-    const invoice = invoices.find(item => item.id === id);
+    const invoice = invoices.find(item => sameId(item.id, id));
     if (!invoice) return;
 
     const { data: items, error } = await db
@@ -715,6 +825,9 @@
             <strong>PAYMENT DETAILS</strong>
             <div class="paper-muted">
               ${paymentDetails.join("<br>") || "Payment details not provided."}
+              ${business.upi_id && Number(invoice.total) - Number(invoice.amount_paid || 0) > 0
+                ? `<div class="inv-upi-qr"><img width="140" height="140" alt="UPI QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent("upi://pay?pa=" + business.upi_id + "&pn=" + (business.business_name || "MUBIKISHORE") + "&am=" + Math.max(0, Number(invoice.total) - Number(invoice.amount_paid || 0)).toFixed(2) + "&cu=INR&tn=" + invoice.invoice_number)}"><br>Scan to pay balance via UPI</div>`
+                : ""}
             </div>
           </div>
         </div>
@@ -728,13 +841,17 @@
 
         <div class="paper-totals">
           <div class="paper-total"><span>Subtotal</span><span>${money(invoice.subtotal)}</span></div>
-          <div class="paper-total"><span>Tax (${Number(invoice.tax_percent)}%)</span><span>${money(invoice.tax_amount)}</span></div>
+          ${business.business_gstin && Number(invoice.tax_percent) > 0
+            ? `<div class="paper-total"><span>CGST (${Number(invoice.tax_percent) / 2}%)</span><span>${money(Number(invoice.tax_amount) / 2)}</span></div>
+               <div class="paper-total"><span>SGST (${Number(invoice.tax_percent) / 2}%)</span><span>${money(Number(invoice.tax_amount) / 2)}</span></div>`
+            : `<div class="paper-total"><span>Tax (${Number(invoice.tax_percent)}%)</span><span>${money(invoice.tax_amount)}</span></div>`}
           <div class="paper-total paper-grand"><strong>Total</strong><strong>${money(invoice.total)}</strong></div>
           <div class="paper-total"><span>Paid</span><span>${money(invoice.amount_paid)}</span></div>
           <div class="paper-total"><strong>Balance due</strong><strong>${money(Math.max(0, Number(invoice.total) - Number(invoice.amount_paid || 0)))}</strong></div>
         </div>
 
         <div class="paper-foot">
+          <strong>Amount in words:</strong> ${esc(amountInWords(invoice.total))}<br><br>
           ${invoice.notes ? esc(invoice.notes).replace(/\n/g, "<br>") + "<br><br>" : ""}
           <strong>Terms</strong><br>
           ${esc(invoice.terms || "").replace(/\n/g, "<br>")}<br><br>
@@ -744,10 +861,59 @@
     `;
 
     $("payment-box").classList.add("inv-hidden");
+    document.title = invoice.invoice_number + " — " + clientName(invoice);
+    renderPaymentHistory(invoice);
     goTab("print-panel");
   }
 
+  async function renderPaymentHistory(invoice) {
+    const box = $("payment-history");
+    const { data, error } = await db
+      .from("invoice_payments")
+      .select("*")
+      .eq("invoice_id", invoice.id)
+      .order("payment_date", { ascending: false });
+
+    if (error) { box.innerHTML = ""; return; }
+
+    box.innerHTML = (data && data.length) ? `
+      <h3>Payments received</h3>
+      <table>
+        <thead><tr><th>DATE</th><th>METHOD</th><th>REFERENCE</th><th>AMOUNT</th><th></th></tr></thead>
+        <tbody>${data.map(pay => `
+          <tr>
+            <td>${esc(pay.payment_date)}</td>
+            <td>${esc(pay.method)}</td>
+            <td>${esc(pay.reference)}</td>
+            <td>${money(pay.amount)}</td>
+            <td><button class="inv-btn danger delete-payment" data-id="${pay.id}" data-amount="${pay.amount}">DELETE</button></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>` : "";
+  }
+
   document.addEventListener("click", async event => {
+    const deletePayment = event.target.closest(".delete-payment");
+    if (deletePayment && currentInvoice) {
+      if (!confirm("Delete this payment record? The invoice balance will go back up.")) return;
+      try {
+        const { error } = await db.from("invoice_payments").delete().eq("id", deletePayment.dataset.id);
+        if (error) throw error;
+        const paid = Math.max(0, Math.round((Number(currentInvoice.amount_paid || 0) - Number(deletePayment.dataset.amount)) * 100) / 100);
+        const status = paid <= 0 ? "sent" : (paid >= Number(currentInvoice.total) ? "paid" : "partially_paid");
+        const { error: updateError } = await db.from("invoices")
+          .update({ amount_paid: paid, status, updated_at: new Date().toISOString() })
+          .eq("id", currentInvoice.id);
+        if (updateError) throw updateError;
+        const invoiceId = currentInvoice.id;
+        await loadInvoices();
+        await openInvoice(invoiceId);
+        say("Payment deleted.");
+      } catch (error) {
+        say("Could not delete payment: " + (error.message || String(error)));
+      }
+      return;
+    }
     const editClient = event.target.closest(".edit-client");
     const deleteClient = event.target.closest(".delete-client");
     const open = event.target.closest(".open-invoice");
@@ -756,7 +922,7 @@
 
     try {
       if (editClient) {
-        const client = clients.find(item => item.id === editClient.dataset.id);
+        const client = clients.find(item => sameId(item.id, editClient.dataset.id));
         if (!client) return;
 
         $("client-id").value = client.id;
@@ -907,8 +1073,12 @@
     say("Saving invoice…");
 
     try {
-      const client = clients.find(item => item.id === $("client-select").value);
+      const client = clients.find(item => sameId(item.id, $("client-select").value));
       if (!client) throw new Error("Choose a client first.");
+
+      if ($("due-date").value < $("invoice-date").value) {
+        throw new Error("Due date is before the invoice date.");
+      }
 
       const items = itemData();
       if (!items.length) throw new Error("Add at least one valid line item.");
