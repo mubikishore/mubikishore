@@ -1,5 +1,40 @@
 [
   {
+    "title": "LIGHT EMITTING HALLUCINATION DEVICE",
+    "slug": "light-emitting-hallucination-device",
+    "date": "2026-12-18",
+    "year": "2026",
+    "role": "Director / Cinematographer / Editor",
+    "description": "",
+    "credits": "",
+    "hero": "/static/images/light-emitting-hallucination-device-still-1.webp",
+    "gallery": [
+      "/static/images/light-emitting-hallucination-device-still-1.webp",
+      "/static/images/light-emitting-hallucination-device-still-2.webp",
+      "/static/images/light-emitting-hallucination-device-still-3.webp",
+      "/static/images/light-emitting-hallucination-device-still-4.webp",
+      "/static/images/light-emitting-hallucination-device-still-5.webp",
+      "/static/images/light-emitting-hallucination-device-still-6.webp",
+      "/static/images/light-emitting-hallucination-device-still-7.webp",
+      "/static/images/light-emitting-hallucination-device-still-8.webp",
+      "/static/images/light-emitting-hallucination-device-still-9.webp",
+      "/static/images/light-emitting-hallucination-device-still-10.webp",
+      "/static/images/light-emitting-hallucination-device-still-11.webp",
+      "/static/images/light-emitting-hallucination-device-still-12.webp",
+      "/static/images/light-emitting-hallucination-device-still-13.webp",
+      "/static/images/light-emitting-hallucination-device-still-14.webp"
+    ],
+    "video": "https://www.instagram.com/reel/DhFsJWazJ0F/",
+    "videos": [
+      {
+        "title": "Light emitting hallucination device — Instagram reel",
+        "url": "https://www.instagram.com/reel/DhFsJWazJ0F/",
+        "platform": "instagram"
+      }
+    ],
+    "published": true
+  },
+  {
     "title": "PROJECT EENKAI",
     "slug": "project-eenkai",
     "date": "2026-10-10",
