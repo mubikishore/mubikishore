@@ -130,6 +130,7 @@
     <option value="overdue">Overdue</option>
    </select>
    <button class="inv-btn" id="export-csv">EXPORT CSV</button>
+   <button class="inv-btn" id="export-backup">EXPORT BACKUP</button>
    <button class="inv-btn primary" id="create-invoice">CREATE INVOICE</button>
   </div>
   <div id="invoice-list" class="inv-table-wrap"><div class="inv-empty">Loading invoices…</div></div>
@@ -427,6 +428,28 @@
     due.setDate(due.getDate() + 7);
     $("due-date").value = due.toLocaleDateString("en-CA");
     say("Duplicated as a new draft — check the dates and save.");
+  };
+
+  $("export-backup").onclick = async () => {
+    say("Preparing backup…");
+    try {
+      const tables = ["invoices", "invoice_items", "invoice_payments", "invoice_clients", "invoice_settings"];
+      const backup = { exported_at: new Date().toISOString(), tables: {} };
+      for (const table of tables) {
+        const { data, error } = await db.from(table).select("*");
+        if (error) throw error;
+        backup.tables[table] = data || [];
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "invoice-backup-" + today() + ".json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      say("Backup downloaded: " + tables.map(t => t + " " + backup.tables[t].length).join(", "));
+    } catch (error) {
+      say("Backup failed: " + (error.message || String(error)));
+    }
   };
 
   $("export-csv").onclick = () => {
