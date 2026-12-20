@@ -62,6 +62,10 @@
 .inv-payhist th,.inv-payhist td{text-align:left;padding:10px;border-bottom:1px solid #242424;font-size:12px}
 .inv-upi-qr{text-align:center;margin-top:14px}
 .inv-upi-qr img{background:#fff;padding:8px}
+.inv-auth{position:fixed;inset:0;background:#080808;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.inv-auth .box{max-width:460px;width:100%;border:1px solid #333;padding:28px}
+.inv-auth input{width:100%;padding:12px;background:#101010;color:#f1f1ed;border:1px solid #333;margin:10px 0}
+.inv-auth p{color:#999;font-size:13px;line-height:1.6}
 @media(max-width:800px){.inv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-paper{padding:18px}.inv-paper .paper-head,.inv-paper .paper-meta{display:block}.inv-paper .paper-meta>div{margin:18px 0}}
 @media(max-width:520px){.inv-grid,.inv-summary{grid-template-columns:1fr}.inv-summary>div{min-height:80px}.inv-summary strong{margin-top:12px}}
 @media print{
@@ -75,6 +79,16 @@
 </style>
 </head>
 <body>
+<div class="inv-auth" id="auth-screen" style="display:none">
+ <div class="box">
+  <h2 style="font-weight:400">INVOICES</h2>
+  <p>Your invoice data lives in your private GitHub repo <strong>mubikishore/invoices-data</strong>. Paste your GitHub access key for that repo to continue. It is stored only in this browser.</p>
+  <input id="gh-token" type="password" placeholder="GitHub access key (github_pat_…)" autocomplete="off">
+  <button class="inv-btn primary" id="gh-connect" style="width:100%">CONNECT</button>
+  <p id="auth-status" class="inv-statusline"></p>
+  <p>First time? After connecting, use IMPORT BACKUP below the invoice list to load your exported history.</p>
+ </div>
+</div>
 <header class="top">
  <div class="logo">MUBIKISHORE</div>
  <div class="top-right">
@@ -131,6 +145,8 @@
    </select>
    <button class="inv-btn" id="export-csv">EXPORT CSV</button>
    <button class="inv-btn" id="export-backup">EXPORT BACKUP</button>
+   <button class="inv-btn" id="import-backup">IMPORT BACKUP</button>
+   <input type="file" id="import-file" accept="application/json" style="display:none">
    <button class="inv-btn primary" id="create-invoice">CREATE INVOICE</button>
   </div>
   <div id="invoice-list" class="inv-table-wrap"><div class="inv-empty">Loading invoices…</div></div>
@@ -266,15 +282,70 @@
 </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/admin/config.js"></script>
-<script src="/admin/app.js"></script>
 <script>
 (function () {
   "use strict";
 
-  const db = window.MUBI_SUPABASE;
   const $ = id => document.getElementById(id);
+
+  // ---- Private GitHub repo storage (private repo storage) ----
+  const GH_OWNER = "mubikishore";
+  const GH_REPO = "invoices-data";
+  const GH_PATH = "data.json";
+  let ghToken = localStorage.getItem("mubi_gh_token") || "";
+  let ghSha = null;
+  let state = null;
+
+  const emptyState = () => ({
+    invoices: [], invoice_items: [], invoice_payments: [],
+    invoice_clients: [], invoice_settings: [], counter: 1
+  });
+
+  const b64encode = str => btoa(unescape(encodeURIComponent(str)));
+  const b64decode = str => decodeURIComponent(escape(atob(str.replace(/\n/g, ""))));
+
+  async function ghFetch(method, body) {
+    const res = await fetch(
+      "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + GH_PATH,
+      {
+        method,
+        headers: {
+          "Authorization": "Bearer " + ghToken,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: body ? JSON.stringify(body) : undefined
+      }
+    );
+    return res;
+  }
+
+  async function loadState() {
+    const res = await ghFetch("GET");
+    if (res.status === 404) { state = emptyState(); ghSha = null; return; }
+    if (!res.ok) throw new Error("GitHub said " + res.status + ". Check your access key has Contents read/write on " + GH_REPO + ".");
+    const data = await res.json();
+    ghSha = data.sha;
+    state = Object.assign(emptyState(), JSON.parse(b64decode(data.content)));
+  }
+
+  async function persist(message) {
+    const body = {
+      message: message || "Update invoice data",
+      content: b64encode(JSON.stringify(state, null, 2))
+    };
+    if (ghSha) body.sha = ghSha;
+    const res = await ghFetch("PUT", body);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error("Could not save to GitHub (" + res.status + "): " + (err.message || "unknown error"));
+    }
+    const data = await res.json();
+    ghSha = data.content.sha;
+  }
+
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() :
+    "id-" + Date.now() + "-" + Math.random().toString(16).slice(2));
 
   const money = n => new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -402,10 +473,9 @@
   $("mark-sent").onclick = async () => {
     if (!currentInvoice) return;
     try {
-      const { error } = await db.from("invoices")
-        .update({ status: "sent", updated_at: new Date().toISOString() })
-        .eq("id", currentInvoice.id);
-      if (error) throw error;
+      const inv = state.invoices.find(i => sameId(i.id, currentInvoice.id));
+      if (inv) { inv.status = "sent"; inv.updated_at = new Date().toISOString(); }
+      await persist("Mark invoice sent");
       const invoiceId = currentInvoice.id;
       await loadInvoices();
       await openInvoice(invoiceId);
@@ -435,11 +505,7 @@
     try {
       const tables = ["invoices", "invoice_items", "invoice_payments", "invoice_clients", "invoice_settings"];
       const backup = { exported_at: new Date().toISOString(), tables: {} };
-      for (const table of tables) {
-        const { data, error } = await db.from(table).select("*");
-        if (error) throw error;
-        backup.tables[table] = data || [];
-      }
+      for (const table of tables) backup.tables[table] = state[table] || [];
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -450,6 +516,41 @@
     } catch (error) {
       say("Backup failed: " + (error.message || String(error)));
     }
+  };
+
+  $("import-backup").onclick = () => $("import-file").click();
+
+  $("import-file").onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      const tables = backup.tables || backup;
+      if (!tables.invoices) throw new Error("That file does not look like an invoice backup.");
+      if (!confirm("Replace current invoice data with this backup?")) return;
+      state = Object.assign(emptyState(), {
+        invoices: tables.invoices || [],
+        invoice_items: tables.invoice_items || [],
+        invoice_payments: tables.invoice_payments || [],
+        invoice_clients: tables.invoice_clients || [],
+        invoice_settings: tables.invoice_settings || []
+      });
+      let maxSeq = 0;
+      state.invoices.forEach(inv => {
+        const m = String(inv.invoice_number || "").match(/(\d+)$/);
+        if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
+      });
+      state.counter = maxSeq + 1;
+      await persist("Import invoice backup");
+      await loadSettings();
+      await loadClients();
+      await loadInvoices();
+      goTab("list-panel");
+      say("Backup imported: " + state.invoices.length + " invoice(s), " + state.invoice_clients.length + " client(s).");
+    } catch (error) {
+      say("Import failed: " + (error.message || String(error)));
+    }
+    event.target.value = "";
   };
 
   $("export-csv").onclick = () => {
@@ -544,13 +645,7 @@
   $("tax-percent").addEventListener("input", calculate);
 
   async function loadSettings() {
-    const { data, error } = await db
-      .from("invoice_settings")
-      .select("*")
-      .eq("id", 1)
-      .maybeSingle();
-
-    if (error) throw error;
+    const data = (state.invoice_settings || [])[0] || null;
 
     settings = Object.assign({
       business_name: "MUBIKISHORE",
@@ -584,14 +679,8 @@
   }
 
   async function loadClients() {
-    const { data, error } = await db
-      .from("invoice_clients")
-      .select("*")
-      .order("name");
-
-    if (error) throw error;
-
-    clients = data || [];
+    clients = [...(state.invoice_clients || [])]
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
     $("client-rows").innerHTML = clients.map(client => `
       <tr>
@@ -617,14 +706,10 @@
   }
 
   async function loadInvoices() {
-    const { data, error } = await db
-      .from("invoices")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const data = [...(state.invoices || [])]
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
 
-    if (error) throw error;
-
-    invoices = (data || []).map(invoice => {
+    invoices = data.map(invoice => {
       const unpaid = Number(invoice.amount_paid || 0) < Number(invoice.total || 0);
 
       if (
@@ -761,19 +846,11 @@
     $("invoice-terms").value = invoice.terms || "";
     $("item-rows").innerHTML = "";
 
-    db.from("invoice_items")
-      .select("*")
-      .eq("invoice_id", id)
-      .order("sort_order")
-      .then(({ data, error }) => {
-        if (error) {
-          say(error.message);
-          return;
-        }
-
-        (data || []).forEach(addItem);
-        if (!data?.length) addItem();
-      });
+    const items = (state.invoice_items || [])
+      .filter(item => sameId(item.invoice_id, id))
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    items.forEach(addItem);
+    if (!items.length) addItem();
 
     goTab("invoice-form-panel");
   }
@@ -782,13 +859,9 @@
     const invoice = invoices.find(item => sameId(item.id, id));
     if (!invoice) return;
 
-    const { data: items, error } = await db
-      .from("invoice_items")
-      .select("*")
-      .eq("invoice_id", id)
-      .order("sort_order");
-
-    if (error) throw error;
+    const items = (state.invoice_items || [])
+      .filter(item => sameId(item.invoice_id, id))
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
 
     currentInvoice = invoice;
 
@@ -809,7 +882,7 @@
     if (business.bank_ifsc) paymentDetails.push("IFSC: " + esc(business.bank_ifsc));
     if (business.bank_branch) paymentDetails.push("Branch: " + esc(business.bank_branch));
 
-    const rows = (items || []).map(item => `
+    const rows = items.map(item => `
       <tr>
         <td>${esc(item.description)}</td>
         <td>${Number(item.quantity)}</td>
@@ -899,13 +972,9 @@
 
   async function renderPaymentHistory(invoice) {
     const box = $("payment-history");
-    const { data, error } = await db
-      .from("invoice_payments")
-      .select("*")
-      .eq("invoice_id", invoice.id)
-      .order("payment_date", { ascending: false });
-
-    if (error) { box.innerHTML = ""; return; }
+    const data = (state.invoice_payments || [])
+      .filter(pay => sameId(pay.invoice_id, invoice.id))
+      .sort((a, b) => String(b.payment_date).localeCompare(String(a.payment_date)));
 
     box.innerHTML = (data && data.length) ? `
       <h3>Payments received</h3>
@@ -928,14 +997,12 @@
     if (deletePayment && currentInvoice) {
       if (!confirm("Delete this payment record? The invoice balance will go back up.")) return;
       try {
-        const { error } = await db.from("invoice_payments").delete().eq("id", deletePayment.dataset.id);
-        if (error) throw error;
+        state.invoice_payments = state.invoice_payments.filter(pay => !sameId(pay.id, deletePayment.dataset.id));
         const paid = Math.max(0, Math.round((Number(currentInvoice.amount_paid || 0) - Number(deletePayment.dataset.amount)) * 100) / 100);
         const status = paid <= 0 ? "sent" : (paid >= Number(currentInvoice.total) ? "paid" : "partially_paid");
-        const { error: updateError } = await db.from("invoices")
-          .update({ amount_paid: paid, status, updated_at: new Date().toISOString() })
-          .eq("id", currentInvoice.id);
-        if (updateError) throw updateError;
+        const inv = state.invoices.find(i => sameId(i.id, currentInvoice.id));
+        if (inv) { inv.amount_paid = paid; inv.status = status; inv.updated_at = new Date().toISOString(); }
+        await persist("Delete payment");
         const invoiceId = currentInvoice.id;
         await loadInvoices();
         await openInvoice(invoiceId);
@@ -969,12 +1036,8 @@
       if (deleteClient) {
         if (!confirm("Delete this client?")) return;
 
-        const { error } = await db
-          .from("invoice_clients")
-          .delete()
-          .eq("id", deleteClient.dataset.id);
-
-        if (error) throw error;
+        state.invoice_clients = state.invoice_clients.filter(c => !sameId(c.id, deleteClient.dataset.id));
+        await persist("Delete client");
 
         await loadClients();
         say("Client deleted.");
@@ -1000,26 +1063,10 @@
 
         say("Deleting invoice…");
 
-        const { error: paymentsError } = await db
-          .from("invoice_payments")
-          .delete()
-          .eq("invoice_id", id);
-
-        if (paymentsError) throw paymentsError;
-
-        const { error: itemsError } = await db
-          .from("invoice_items")
-          .delete()
-          .eq("invoice_id", id);
-
-        if (itemsError) throw itemsError;
-
-        const { error: invoiceError } = await db
-          .from("invoices")
-          .delete()
-          .eq("id", id);
-
-        if (invoiceError) throw invoiceError;
+        state.invoice_payments = state.invoice_payments.filter(pay => !sameId(pay.invoice_id, id));
+        state.invoice_items = state.invoice_items.filter(item => !sameId(item.invoice_id, id));
+        state.invoices = state.invoices.filter(inv => !sameId(inv.id, id));
+        await persist("Delete invoice " + invoice.invoice_number);
 
         await loadInvoices();
         say("Invoice deleted successfully.");
@@ -1046,11 +1093,13 @@
         updated_at: new Date().toISOString()
       };
 
-      const result = id
-        ? await db.from("invoice_clients").update(client).eq("id", id)
-        : await db.from("invoice_clients").insert(client);
-
-      if (result.error) throw result.error;
+      if (id) {
+        const existing = state.invoice_clients.find(c => sameId(c.id, id));
+        if (existing) Object.assign(existing, client);
+      } else {
+        state.invoice_clients.push({ ...client, id: newId(), created_at: new Date().toISOString() });
+      }
+      await persist("Save client");
 
       $("client-form").reset();
       $("client-id").value = "";
@@ -1086,11 +1135,8 @@
         updated_at: new Date().toISOString()
       };
 
-      const { error } = await db
-        .from("invoice_settings")
-        .upsert(obj, { onConflict: "id" });
-
-      if (error) throw error;
+      state.invoice_settings = [obj];
+      await persist("Save business details");
 
       settings = obj;
       say("Business details saved successfully.");
@@ -1162,45 +1208,22 @@
       let saved;
 
       if (id) {
-        const { data, error } = await db
-          .from("invoices")
-          .update(invoice)
-          .eq("id", id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        saved = data;
-
-        const { error: deleteError } = await db
-          .from("invoice_items")
-          .delete()
-          .eq("invoice_id", id);
-
-        if (deleteError) throw deleteError;
+        saved = state.invoices.find(inv => sameId(inv.id, id));
+        if (!saved) throw new Error("Invoice not found.");
+        Object.assign(saved, invoice);
+        state.invoice_items = state.invoice_items.filter(item => !sameId(item.invoice_id, id));
       } else {
-        const { data: number, error: numberError } =
-          await db.rpc("next_mubi_invoice_number");
-
-        if (numberError) throw numberError;
-
-        invoice.invoice_number = number;
-
-        const { data, error } = await db
-          .from("invoices")
-          .insert(invoice)
-          .select()
-          .single();
-
-        if (error) throw error;
-        saved = data;
+        const prefix = settings.invoice_prefix || "MUBI";
+        const year = new Date().getFullYear();
+        const seq = state.counter || 1;
+        state.counter = seq + 1;
+        invoice.invoice_number = prefix + "-" + year + "-" + String(seq).padStart(4, "0");
+        saved = { ...invoice, id: newId(), amount_paid: 0, created_at: new Date().toISOString() };
+        state.invoices.push(saved);
       }
 
-      const { error: itemError } = await db
-        .from("invoice_items")
-        .insert(items.map(item => ({ ...item, invoice_id: saved.id })));
-
-      if (itemError) throw itemError;
+      items.forEach(item => state.invoice_items.push({ ...item, id: newId(), invoice_id: saved.id }));
+      await persist("Save invoice " + saved.invoice_number);
 
       await loadInvoices();
       say("Invoice saved: " + saved.invoice_number);
@@ -1234,22 +1257,14 @@
         notes: $("payment-notes").value.trim()
       };
 
-      const { error } = await db.from("invoice_payments").insert(payment);
-      if (error) throw error;
+      state.invoice_payments.push({ ...payment, id: newId(), created_at: new Date().toISOString() });
 
       const paid = Math.round((Number(currentInvoice.amount_paid || 0) + amount) * 100) / 100;
       const status = paid >= Number(currentInvoice.total) ? "paid" : "partially_paid";
 
-      const { error: updateError } = await db
-        .from("invoices")
-        .update({
-          amount_paid: paid,
-          status,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", currentInvoice.id);
-
-      if (updateError) throw updateError;
+      const inv = state.invoices.find(i => sameId(i.id, currentInvoice.id));
+      if (inv) { inv.amount_paid = paid; inv.status = status; inv.updated_at = new Date().toISOString(); }
+      await persist("Record payment");
 
       const invoiceId = currentInvoice.id;
       $("payment-form").reset();
@@ -1262,31 +1277,40 @@
   };
 
   async function init() {
-    if (!db) {
-      say("Supabase client not found. Check /admin/config.js.");
+    if (!ghToken) {
+      $("auth-screen").style.display = "flex";
       return;
     }
-
     try {
-      const { data: { session }, error } = await db.auth.getSession();
-      if (error) throw error;
-
-      if (!session) {
-        location.href = "/admin/login.html";
-        return;
-      }
-
+      await loadState();
+      $("auth-screen").style.display = "none";
       await loadSettings();
       await loadClients();
       await loadInvoices();
-
       $("invoice-date").value = today();
       $("payment-date").value = today();
+      if (!state.invoices.length) {
+        say("Connected. No invoices yet — use IMPORT BACKUP to load your exported history.");
+      }
     } catch (error) {
-      say("Could not load invoice manager: " + (error.message || String(error)) +
-        ". Check that the invoice SQL tables and Supabase permissions are set up.");
+      $("auth-screen").style.display = "flex";
+      $("auth-status").textContent = "Could not connect: " + (error.message || String(error));
     }
   }
+
+  $("gh-connect").onclick = async () => {
+    ghToken = $("gh-token").value.trim();
+    if (!ghToken) { $("auth-status").textContent = "Paste your GitHub access key first."; return; }
+    localStorage.setItem("mubi_gh_token", ghToken);
+    $("auth-status").textContent = "Connecting…";
+    await init();
+  };
+
+  $("logout").onclick = () => {
+    localStorage.removeItem("mubi_gh_token");
+    ghToken = "";
+    location.reload();
+  };
 
   if (!$("invoice-status-hidden")) {
     const hidden = document.createElement("input");
