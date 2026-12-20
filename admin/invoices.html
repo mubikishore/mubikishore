@@ -792,8 +792,14 @@
 
     currentInvoice = invoice;
 
-    const business = invoice.business_snapshot || {};
+    const business = Object.assign({}, settings, invoice.business_snapshot || {});
+    if (!business.business_pan) business.business_pan = settings.business_pan;
+    if (!business.business_gstin) business.business_gstin = settings.business_gstin;
     const client = invoice.client_snapshot || {};
+    if (!client.pan) {
+      const savedClient = clients.find(c => sameId(c.id, invoice.client_id));
+      if (savedClient) client.pan = savedClient.pan;
+    }
     const paymentDetails = [];
 
     if (business.upi_id) paymentDetails.push("UPI: " + esc(business.upi_id));
@@ -820,7 +826,8 @@
             <div class="paper-muted">
               ${esc(business.business_address || "").replace(/\n/g, "<br>")}<br>
               ${esc(business.business_email || "")} ${esc(business.business_phone || "")}<br>
-              ${business.business_gstin ? "GSTIN: " + esc(business.business_gstin) : ""}
+              ${business.business_gstin ? "GSTIN: " + esc(business.business_gstin) + "<br>" : ""}
+              ${business.business_pan ? "PAN: " + esc(business.business_pan) : ""}
             </div>
           </div>
           <div style="text-align:right">
@@ -841,7 +848,8 @@
               ${esc(client.name || "")}<br>
               ${esc(client.billing_address || "").replace(/\n/g, "<br>")}<br>
               ${esc(client.email || "")}<br>
-              ${client.gstin ? "GSTIN: " + esc(client.gstin) : ""}
+              ${client.gstin ? "GSTIN: " + esc(client.gstin) + "<br>" : ""}
+              ${client.pan ? "PAN: " + esc(client.pan) : ""}
             </div>
           </div>
           <div>
