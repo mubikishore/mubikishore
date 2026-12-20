@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{ title or site.name }}</title>
+  <meta name="description" content="{{ site.about }}">
+  <meta property="og:title" content="{{ title or site.name }}">
+  <meta property="og:description" content="{{ site.tagline }} — {{ site.location }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubikishore.pages.dev/">
+  {% if site.hero_images and site.hero_images[0] %}<meta property="og:image" content="https://mubikishore.pages.dev{{ site.hero_images[0] }}">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
 
   <style>
     * {
