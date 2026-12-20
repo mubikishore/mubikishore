@@ -45,7 +45,10 @@
       justify-content: space-between;
       align-items: center;
       z-index: 20;
-      mix-blend-mode: difference;
+      background: rgba(10,10,10,.55);
+      backdrop-filter: blur(14px) saturate(1.2);
+      -webkit-backdrop-filter: blur(14px) saturate(1.2);
+      border-bottom: 1px solid rgba(255,255,255,.08);
     }
 
     .brand {
@@ -96,8 +99,8 @@
     .eyebrow,
     .meta,
     .ph {
-      font: 11px monospace;
-      color: #999;
+      font: 12px monospace;
+      color: #b5b5b5;
       text-transform: uppercase;
     }
 
@@ -143,7 +146,7 @@
     /* GENERAL SECTIONS */
 
     .section {
-      padding: 110px 22px 70px;
+      padding: 80px 22px 56px;
       scroll-margin-top: 60px;
     }
 
@@ -193,7 +196,7 @@
     }
 
     .meta {
-      color: #777;
+      color: #a8a8a8;
     }
 
     /* GRIDS */
@@ -281,9 +284,9 @@
     .product-link-label {
       display: inline-block;
       margin-top: 14px;
-      font: 11px monospace;
+      font: 12px monospace;
       text-transform: uppercase;
-      color: #aaa;
+      color: #bdbdbd;
     }
 
     /* ABOUT */
@@ -302,8 +305,8 @@
     }
 
     .about-side {
-      font: 11px monospace;
-      color: #999;
+      font: 12px monospace;
+      color: #b5b5b5;
       text-transform: uppercase;
       line-height: 1.8;
       overflow-wrap: anywhere;
@@ -314,7 +317,7 @@
       border-top: 1px solid #292929;
       display: flex;
       justify-content: space-between;
-      font: 11px monospace;
+      font: 12px monospace;
     }
 
     /* PROJECT PAGE */
