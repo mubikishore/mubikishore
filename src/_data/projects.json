@@ -236,11 +236,24 @@
     "role": "Cinematography",
     "description": "",
     "credits": "",
-    "hero": "",
-    "gallery": [],
+    "hero": "/static/images/lumio-collab-still-5.webp",
+    "gallery": [
+      "/static/images/lumio-collab-still-1.webp",
+      "/static/images/lumio-collab-still-2.webp",
+      "/static/images/lumio-collab-still-3.webp",
+      "/static/images/lumio-collab-still-4.webp",
+      "/static/images/lumio-collab-still-5.webp",
+      "/static/images/lumio-collab-still-6.webp"
+    ],
     "video": "https://www.instagram.com/reel/DSKZ_09k-BW/",
-    "videos": [],
-    "published": false
+    "videos": [
+      {
+        "title": "Lumio Arc 7 — Instagram reel",
+        "url": "https://www.instagram.com/reel/DSKZ_09k-BW/",
+        "platform": "instagram"
+      }
+    ],
+    "published": true
   },
   {
     "title": "YEANO EN MEL KOBAM - MUSIC VIDEO",
