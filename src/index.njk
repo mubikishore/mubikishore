@@ -140,9 +140,8 @@ layout: base.njk
 /* HERO */
 .hero {
   position: relative;
-  height: 100svh;
-  min-height: 100svh;
-  padding: 0;
+  min-height: 0;
+  padding: 92px 22px 28px;
   display: flex;
   flex-direction: column;
 }
@@ -150,10 +149,11 @@ layout: base.njk
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  flex: 1;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
+  flex: none;
+  height: 72vh;
+  min-height: 480px;
+  max-height: 760px;
+  border: 1px solid #292929;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -225,15 +225,13 @@ layout: base.njk
 }
 
 .hero-meta {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  z-index: 2;
+  position: static;
+  display: flex;
+  justify-content: space-between;
   gap: 12px;
   margin: 0;
-  padding: 18px 22px;
-  color: #e8e6e1;
-  text-shadow: 0 1px 10px rgba(0,0,0,.7);
-  pointer-events: none;
+  padding: 14px 2px 0;
+  color: #b5b5b5;
 }
 
 /* CLICKABLE OTHER PHOTOS */
@@ -437,8 +435,12 @@ body.other-viewer-open {
 
 /* MOBILE */
 @media (max-width: 700px) {
+  .hero {
+    padding: 84px 14px 24px;
+  }
   .hero-box {
-    min-height: 0;
+    height: 60vh;
+    min-height: 420px;
   }
 
   .hero-copy {
@@ -456,7 +458,7 @@ body.other-viewer-open {
 
   .hero-meta {
     font-size: 12px;
-    padding: 14px;
+    padding: 12px 2px 0;
   }
 
   .other-viewer {
