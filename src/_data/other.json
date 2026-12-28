@@ -120,10 +120,34 @@
     "published": true
   },
   {
-    "title": "Set design",
+    "title": "Set design / Cinematography",
     "caption": "",
-    "type": "Set design",
+    "type": "Set design / Cinematography",
     "image": "/static/images/set-design.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Mouth Ulcer",
+    "caption": "",
+    "type": "Poster",
+    "image": "/static/images/mouth-ulcer.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Set design / Cinematography",
+    "caption": "",
+    "type": "Set design / Cinematography",
+    "image": "/static/images/set-E1.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Set design / Cinematography",
+    "caption": "",
+    "type": "Set design / Cinematography",
+    "image": "/static/images/set-E2.webp",
     "link_url": "",
     "published": true
   }
