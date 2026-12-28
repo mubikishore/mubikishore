@@ -118,5 +118,13 @@
     "image": "/static/images/studio-2025.webp",
     "link_url": "",
     "published": true
+  },
+  {
+    "title": "Set design",
+    "caption": "",
+    "type": "Set design",
+    "image": "/static/images/set-design.webp",
+    "link_url": "",
+    "published": true
   }
 ]
