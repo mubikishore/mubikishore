@@ -73,21 +73,43 @@ layout: base.njk
 
 <section class="section" id="other">
   <div class="head">
-    <span>03 / Other Things</span>
-    <span>35mm / BTS / photography / tests</span>
+    <span>03 / What I do</span>
+    <span>Direction / cinematography / edit / colour / set design</span>
+  </div>
+  <p class="intro">Creative consultant. I direct, shoot, edit, colour, design sets — and make things.</p>
+  <div class="work-filters" role="group" aria-label="Filter by what I do">
+    {% for f in ["All", "Direction", "Cinematography", "Edit + Colour", "Creative direction", "Set design", "Poster", "35mm", "Flash"] %}
+    <button type="button" class="work-filter{% if f == 'All' %} is-active{% endif %}" data-filter="{{ f }}" aria-pressed="{% if f == 'All' %}true{% else %}false{% endif %}">{{ f }}</button>
+    {% endfor %}
   </div>
   {% set publishedOther = other | selectattr("published") | list %}
   <div class="grid" id="cms-other">
     {% for item in publishedOther %}
-    <button type="button" class="tile other-tile" data-image="{{ item.image }}" data-title="{{ item.title or 'Untitled' }}" data-caption="{{ item.caption or '' }}" data-type="{{ item.type or 'Photography' }}" aria-label="View {{ item.title or 'photo' }} full screen">
+      {% if item.type == "35mm" %}{% set tags = "35mm" %}
+      {% elif item.type == "Flash" %}{% set tags = "Flash" %}
+      {% elif item.type == "Poster" %}{% set tags = "Poster" %}
+      {% elif item.type == "Studio" %}{% set tags = "Set design" %}
+      {% elif item.type == "Set design / Cinematography" %}{% set tags = "Set design|Cinematography" %}
+      {% else %}{% set tags = item.type %}{% endif %}
+    <button type="button" class="tile other-tile" data-tags="{{ tags }}" data-image="{{ item.image }}" data-title="{{ item.title or 'Untitled' }}" data-caption="{{ item.caption or '' }}" data-type="{{ item.type or 'Photography' }}" aria-label="View {{ item.title or 'photo' }} full screen">
       {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">{% else %}<span class="ph">{{ item.type or "Photography" }}</span>{% endif %}
       <span class="other-tile-caption">
         <span class="other-tile-title">{{ item.title or "Untitled" }}</span>
         {% if item.caption %}<span class="meta">{{ item.caption }}</span>{% endif %}
       </span>
     </button>
-    {% else %}
-    <p class="meta">35mm frames and behind-the-scenes moments coming soon.</p>
+    {% endfor %}
+    {% for project in publishedProjects %}
+      {% for frame in [project.hero, project.gallery[0] if project.gallery else ""] %}
+      {% if frame %}
+    <button type="button" class="tile other-tile" data-tags="Direction|Cinematography|Edit + Colour|Creative direction" data-image="{{ frame }}" data-title="{{ project.title }}" data-caption="" data-type="Direction / Cinematography / Edit + Colour / Creative direction" aria-label="View {{ project.title }} full screen">
+      <img src="{{ frame }}" alt="{{ project.title }}" loading="lazy">
+      <span class="other-tile-caption">
+        <span class="other-tile-title">{{ project.title }}</span>
+      </span>
+    </button>
+      {% endif %}
+      {% endfor %}
     {% endfor %}
   </div>
   <div class="other-viewer" id="other-viewer" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
@@ -739,6 +761,13 @@ body.other-viewer-open {
 }
 
 
+/* WHAT I DO FILTERS */
+.work-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.work-filter { background: none; color: inherit; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.work-filter:hover { border-color: rgba(255,255,255,.8); }
+.work-filter.is-active { background: #eee; color: #000; border-color: #eee; }
+#cms-other .other-tile[hidden] { display: none; }
+
 /* OTHER POPUP FIX */
 #cms-other .other-tile { cursor: pointer; font: inherit; text-align: left; }
 #cms-other .other-tile img { aspect-ratio: 4 / 5; height: auto; object-fit: cover; }
@@ -783,7 +812,7 @@ body.other-viewer-open {
     projectRows.forEach(row => row.classList.add("is-visible"));
   }
 
-  // OTHER: shuffle tiles, click for fullscreen popup (no external link)
+  // WHAT I DO: shuffle tiles, click for fullscreen popup (no external link)
   const otherContainer = document.getElementById("cms-other");
   const viewer = document.getElementById("other-viewer");
   if (otherContainer && viewer) {
@@ -793,26 +822,35 @@ body.other-viewer-open {
       [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
     }
     tiles.forEach(tile => otherContainer.appendChild(tile));
+    const filterBtns = [...document.querySelectorAll(".work-filter")];
+    filterBtns.forEach(btn => btn.addEventListener("click", () => {
+      filterBtns.forEach(b => { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      const f = btn.dataset.filter;
+      tiles.forEach(tile => {
+        tile.hidden = f !== "All" && !(tile.dataset.tags || "").split("|").includes(f);
+      });
+    }));
     const vImg = document.getElementById("other-viewer-image");
     const vTitle = document.getElementById("other-viewer-title");
     const vCaption = document.getElementById("other-viewer-caption");
     const vType = document.getElementById("other-viewer-type");
     const vCount = document.getElementById("other-viewer-count");
     const closeBtn = document.getElementById("other-viewer-close");
-    let current = 0, lastFocus = null;
+    let current = 0, lastFocus = null, visible = tiles;
     function show(i) {
-      current = (i + tiles.length) % tiles.length;
-      const t = tiles[current];
+      current = (i + visible.length) % visible.length;
+      const t = visible[current];
       vImg.src = t.dataset.image || "";
       vImg.alt = t.dataset.title || "";
       vTitle.textContent = t.dataset.title || "";
       vCaption.textContent = t.dataset.caption || "";
       vType.textContent = t.dataset.type || "";
-      vCount.textContent = (current + 1) + " / " + tiles.length;
+      vCount.textContent = (current + 1) + " / " + visible.length;
     }
-    function open(i) {
+    function open(tile) {
       lastFocus = document.activeElement;
-      show(i);
+      visible = tiles.filter(t => !t.hidden);
+      show(visible.indexOf(tile));
       viewer.hidden = false;
       document.body.classList.add("other-viewer-open");
       closeBtn.focus();
@@ -823,7 +861,7 @@ body.other-viewer-open {
       vImg.src = "";
       if (lastFocus) lastFocus.focus();
     }
-    tiles.forEach((tile, i) => tile.addEventListener("click", () => open(i)));
+    tiles.forEach(tile => tile.addEventListener("click", () => open(tile)));
     closeBtn.addEventListener("click", close);
     document.getElementById("other-viewer-prev").addEventListener("click", e => { e.stopPropagation(); show(current - 1); });
     document.getElementById("other-viewer-next").addEventListener("click", e => { e.stopPropagation(); show(current + 1); });
