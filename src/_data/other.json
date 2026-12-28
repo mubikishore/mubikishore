@@ -54,5 +54,29 @@
     "image": "/static/images/35mm-1213.webp",
     "link_url": "",
     "published": true
+  },
+  {
+    "title": "35mm",
+    "caption": "",
+    "type": "35mm",
+    "image": "/static/images/35mm-image1.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "35mm",
+    "caption": "",
+    "type": "35mm",
+    "image": "/static/images/35mm-image2.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "35mm",
+    "caption": "",
+    "type": "35mm",
+    "image": "/static/images/35mm-image5.webp",
+    "link_url": "",
+    "published": true
   }
 ]
