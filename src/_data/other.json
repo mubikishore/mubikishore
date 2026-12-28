@@ -78,5 +78,45 @@
     "image": "/static/images/35mm-image5.webp",
     "link_url": "",
     "published": true
+  },
+  {
+    "title": "Flash",
+    "caption": "",
+    "type": "Flash",
+    "image": "/static/images/flash-image17.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Flash",
+    "caption": "",
+    "type": "Flash",
+    "image": "/static/images/flash-image18.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Flash",
+    "caption": "",
+    "type": "Flash",
+    "image": "/static/images/flash-image19.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Flash",
+    "caption": "",
+    "type": "Flash",
+    "image": "/static/images/flash-image20.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Studio",
+    "caption": "20 Sept 2025",
+    "type": "Studio",
+    "image": "/static/images/studio-2025.webp",
+    "link_url": "",
+    "published": true
   }
 ]
