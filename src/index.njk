@@ -79,19 +79,34 @@ layout: base.njk
   {% set publishedOther = other | selectattr("published") | list %}
   <div class="grid" id="cms-other">
     {% for item in publishedOther %}
-    <article class="tile other-tile">
+    <button type="button" class="tile other-tile" data-image="{{ item.image }}" data-title="{{ item.title or 'Untitled' }}" data-caption="{{ item.caption or '' }}" data-type="{{ item.type or 'Photography' }}" aria-label="View {{ item.title or 'photo' }} full screen">
       {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">{% else %}<span class="ph">{{ item.type or "Photography" }}</span>{% endif %}
       <span class="other-tile-caption">
         <span class="other-tile-title">{{ item.title or "Untitled" }}</span>
         {% if item.caption %}<span class="meta">{{ item.caption }}</span>{% endif %}
       </span>
-    </article>
+    </button>
     {% else %}
     <p class="meta">35mm frames and behind-the-scenes moments coming soon.</p>
     {% endfor %}
   </div>
+  <div class="other-viewer" id="other-viewer" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button type="button" class="other-viewer-close" id="other-viewer-close" aria-label="Close">×</button>
+    <button type="button" class="other-viewer-arrow other-viewer-prev" id="other-viewer-prev" aria-label="Previous photo">‹</button>
+    <div class="other-viewer-stage">
+      <figure class="other-print">
+        <div class="other-print-image"><img id="other-viewer-image" src="" alt=""></div>
+        <figcaption class="other-print-caption">
+          <div class="other-print-type" id="other-viewer-type"></div>
+          <h2 id="other-viewer-title"></h2>
+          <p id="other-viewer-caption"></p>
+        </figcaption>
+      </figure>
+      <div class="other-viewer-count" id="other-viewer-count"></div>
+    </div>
+    <button type="button" class="other-viewer-arrow other-viewer-next" id="other-viewer-next" aria-label="Next photo">›</button>
+  </div>
 </section>
-
 
 <section class="section" id="about">
   <div class="head">
@@ -723,6 +738,17 @@ body.other-viewer-open {
   }
 }
 
+
+/* OTHER POPUP FIX */
+#cms-other .other-tile { cursor: pointer; font: inherit; text-align: left; }
+#cms-other .other-tile img { aspect-ratio: 4 / 5; height: auto; object-fit: cover; }
+#cms-other .other-tile:hover img { transform: scale(1.02); }
+.other-viewer { padding: 24px 76px; }
+.other-print-image img { max-width: min(88vw, 1200px); max-height: 74vh; object-fit: contain; }
+@media (max-width: 700px) {
+  .other-viewer { padding: 52px 10px 70px; }
+  .other-print-image img { max-width: calc(100vw - 36px); max-height: 68vh; }
+}
 </style>
 <script>
 (function () {
@@ -757,15 +783,57 @@ body.other-viewer-open {
     projectRows.forEach(row => row.classList.add("is-visible"));
   }
 
-  // OTHER: shuffle tiles on each load (no click/link)
+  // OTHER: shuffle tiles, click for fullscreen popup (no external link)
   const otherContainer = document.getElementById("cms-other");
-  if (otherContainer) {
+  const viewer = document.getElementById("other-viewer");
+  if (otherContainer && viewer) {
     const tiles = [...otherContainer.querySelectorAll(".other-tile")];
     for (let i = tiles.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
     }
     tiles.forEach(tile => otherContainer.appendChild(tile));
+    const vImg = document.getElementById("other-viewer-image");
+    const vTitle = document.getElementById("other-viewer-title");
+    const vCaption = document.getElementById("other-viewer-caption");
+    const vType = document.getElementById("other-viewer-type");
+    const vCount = document.getElementById("other-viewer-count");
+    const closeBtn = document.getElementById("other-viewer-close");
+    let current = 0, lastFocus = null;
+    function show(i) {
+      current = (i + tiles.length) % tiles.length;
+      const t = tiles[current];
+      vImg.src = t.dataset.image || "";
+      vImg.alt = t.dataset.title || "";
+      vTitle.textContent = t.dataset.title || "";
+      vCaption.textContent = t.dataset.caption || "";
+      vType.textContent = t.dataset.type || "";
+      vCount.textContent = (current + 1) + " / " + tiles.length;
+    }
+    function open(i) {
+      lastFocus = document.activeElement;
+      show(i);
+      viewer.hidden = false;
+      document.body.classList.add("other-viewer-open");
+      closeBtn.focus();
+    }
+    function close() {
+      viewer.hidden = true;
+      document.body.classList.remove("other-viewer-open");
+      vImg.src = "";
+      if (lastFocus) lastFocus.focus();
+    }
+    tiles.forEach((tile, i) => tile.addEventListener("click", () => open(i)));
+    closeBtn.addEventListener("click", close);
+    document.getElementById("other-viewer-prev").addEventListener("click", e => { e.stopPropagation(); show(current - 1); });
+    document.getElementById("other-viewer-next").addEventListener("click", e => { e.stopPropagation(); show(current + 1); });
+    viewer.addEventListener("click", e => { if (e.target === viewer) close(); });
+    document.addEventListener("keydown", e => {
+      if (viewer.hidden) return;
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowLeft") show(current - 1);
+      if (e.key === "ArrowRight") show(current + 1);
+    });
   }
 
   // HOMEPAGE HERO IMAGE COLLECTION (embedded at build time)
