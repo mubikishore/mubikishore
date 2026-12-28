@@ -150,5 +150,37 @@
     "image": "/static/images/set-E2.webp",
     "link_url": "",
     "published": true
+  },
+  {
+    "title": "Set design / Cinematography",
+    "caption": "",
+    "type": "Set design / Cinematography",
+    "image": "/static/images/set-1.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Set design / Cinematography",
+    "caption": "",
+    "type": "Set design / Cinematography",
+    "image": "/static/images/set-2.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Set design / Cinematography",
+    "caption": "",
+    "type": "Set design / Cinematography",
+    "image": "/static/images/set-3.webp",
+    "link_url": "",
+    "published": true
+  },
+  {
+    "title": "Set design / Cinematography",
+    "caption": "",
+    "type": "Set design / Cinematography",
+    "image": "/static/images/set-4.webp",
+    "link_url": "",
+    "published": true
   }
 ]
