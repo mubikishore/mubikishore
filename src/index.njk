@@ -79,41 +79,19 @@ layout: base.njk
   {% set publishedOther = other | selectattr("published") | list %}
   <div class="grid" id="cms-other">
     {% for item in publishedOther %}
-    <button class="tile other-tile" type="button" data-other-index="{{ loop.index0 }}" aria-label="Preview {{ item.title or 'photograph' }}">
+    <article class="tile other-tile">
       {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">{% else %}<span class="ph">{{ item.type or "Photography" }}</span>{% endif %}
       <span class="other-tile-caption">
         <span class="other-tile-title">{{ item.title or "Untitled" }}</span>
         {% if item.caption %}<span class="meta">{{ item.caption }}</span>{% endif %}
       </span>
-    </button>
+    </article>
     {% else %}
     <p class="meta">35mm frames and behind-the-scenes moments coming soon.</p>
     {% endfor %}
   </div>
 </section>
 
-<!-- OTHER CONTENT PHOTO VIEWER -->
-<div class="other-viewer" id="other-viewer" role="dialog" aria-modal="true" aria-label="Photo preview" hidden>
-  <button class="other-viewer-close" id="other-viewer-close" type="button" aria-label="Close preview">×</button>
-  <button class="other-viewer-arrow other-viewer-prev" id="other-viewer-prev" type="button" aria-label="Previous photo">←</button>
-
-  <div class="other-viewer-stage">
-    <article class="other-print">
-      <div class="other-print-image">
-        <img id="other-viewer-image" alt="">
-      </div>
-      <div class="other-print-caption">
-        <div class="other-print-type" id="other-viewer-type"></div>
-        <h2 id="other-viewer-title"></h2>
-        <p id="other-viewer-caption"></p>
-        <a id="other-viewer-link" href="#" target="_blank" rel="noopener noreferrer" hidden>OPEN LINK ↗</a>
-      </div>
-    </article>
-    <div class="other-viewer-count" id="other-viewer-count"></div>
-  </div>
-
-  <button class="other-viewer-arrow other-viewer-next" id="other-viewer-next" type="button" aria-label="Next photo">→</button>
-</div>
 
 <section class="section" id="about">
   <div class="head">
@@ -249,7 +227,7 @@ layout: base.njk
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: zoom-in;
+  cursor: default;
   background: #242424;
 }
 
@@ -263,9 +241,6 @@ layout: base.njk
   transition: transform .45s ease;
 }
 
-#cms-other .other-tile:hover img {
-  transform: scale(1.035);
-}
 
 #cms-other .other-tile:focus-visible {
   outline: 2px solid white;
@@ -616,7 +591,7 @@ body.other-viewer-open {
   color: #111111;
   overflow: hidden;
   scroll-snap-align: start;
-  cursor: zoom-in;
+  cursor: default;
 }
 
 /* Photograph */
@@ -782,63 +757,15 @@ body.other-viewer-open {
     projectRows.forEach(row => row.classList.add("is-visible"));
   }
 
-  // OTHER CONTENT POLAROID VIEWER (items embedded at build time)
-  const items = {{ (other | selectattr("published") | list) | dump | safe }};
-  const container = document.getElementById("cms-other");
-  const viewer = document.getElementById("other-viewer");
-  if (container && viewer && items.length) {
-    const viewerImage = document.getElementById("other-viewer-image");
-    const viewerTitle = document.getElementById("other-viewer-title");
-    const viewerCaption = document.getElementById("other-viewer-caption");
-    const viewerType = document.getElementById("other-viewer-type");
-    const viewerCount = document.getElementById("other-viewer-count");
-    const viewerLink = document.getElementById("other-viewer-link");
-    const closeButton = document.getElementById("other-viewer-close");
-    let activeIndex = 0;
-    let previousFocus = null;
-
-    function renderItem(index) {
-      activeIndex = (index + items.length) % items.length;
-      const item = items[activeIndex];
-      const image = safeUrl(item.image);
-      const link = safeUrl(item.link_url);
-      viewerImage.src = image || "";
-      viewerImage.alt = item.title || "Photography";
-      viewerImage.parentElement.hidden = !image;
-      viewerTitle.textContent = item.title || "Untitled";
-      viewerCaption.textContent = item.caption || "";
-      viewerType.textContent = item.type || "Photography";
-      viewerCount.textContent =
-        `${String(activeIndex + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
-      viewerLink.href = link || "#";
-      viewerLink.hidden = !link;
+  // OTHER: shuffle tiles on each load (no click/link)
+  const otherContainer = document.getElementById("cms-other");
+  if (otherContainer) {
+    const tiles = [...otherContainer.querySelectorAll(".other-tile")];
+    for (let i = tiles.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
     }
-    function openViewer(index) {
-      previousFocus = document.activeElement;
-      renderItem(index);
-      viewer.hidden = false;
-      document.body.classList.add("other-viewer-open");
-      closeButton.focus();
-    }
-    function closeViewer() {
-      viewer.hidden = true;
-      document.body.classList.remove("other-viewer-open");
-      if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
-    }
-    container.addEventListener("click", event => {
-      const tile = event.target.closest("[data-other-index]");
-      if (tile) openViewer(Number(tile.dataset.otherIndex));
-    });
-    closeButton.addEventListener("click", closeViewer);
-    document.getElementById("other-viewer-prev").addEventListener("click", () => renderItem(activeIndex - 1));
-    document.getElementById("other-viewer-next").addEventListener("click", () => renderItem(activeIndex + 1));
-    viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
-    document.addEventListener("keydown", event => {
-      if (viewer.hidden) return;
-      if (event.key === "Escape") closeViewer();
-      if (event.key === "ArrowLeft") renderItem(activeIndex - 1);
-      if (event.key === "ArrowRight") renderItem(activeIndex + 1);
-    });
+    tiles.forEach(tile => otherContainer.appendChild(tile));
   }
 
   // HOMEPAGE HERO IMAGE COLLECTION (embedded at build time)
