@@ -88,7 +88,7 @@ layout: base.njk
       {% if item.type == "35mm" %}{% set tags = "35mm" %}
       {% elif item.type == "Flash" %}{% set tags = "Flash" %}
       {% elif item.type == "Poster" %}{% set tags = "Poster" %}
-      {% elif item.type == "Studio" %}{% set tags = "Set design" %}
+      {% elif item.type == "Studio" %}{% set tags = "" %}
       {% elif item.type == "Set design / Cinematography" %}{% set tags = "Set design|Cinematography" %}
       {% else %}{% set tags = item.type %}{% endif %}
     <button type="button" class="tile other-tile" data-tags="{{ tags }}" data-image="{{ item.image }}" data-title="{{ item.title or 'Untitled' }}" data-caption="{{ item.caption or '' }}" data-type="{{ item.type or 'Photography' }}" aria-label="View {{ item.title or 'photo' }} full screen">
