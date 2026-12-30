@@ -1,114 +1,86 @@
 [
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1297.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1285.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1243.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1249.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1252.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1240.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-1213.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-image1.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-image2.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "35mm",
-    "caption": "",
     "type": "35mm",
     "image": "/static/images/35mm-image5.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Flash",
-    "caption": "",
     "type": "Flash",
     "image": "/static/images/flash-image17.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Flash",
-    "caption": "",
     "type": "Flash",
     "image": "/static/images/flash-image18.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Flash",
-    "caption": "",
     "type": "Flash",
     "image": "/static/images/flash-image19.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Flash",
-    "caption": "",
     "type": "Flash",
     "image": "/static/images/flash-image20.webp",
-    "link_url": "",
     "published": true
   },
   {
@@ -116,111 +88,72 @@
     "caption": "20 Sept 2025",
     "type": "Studio",
     "image": "/static/images/studio-2025.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-design.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Mouth Ulcer",
-    "caption": "",
     "type": "Poster",
     "image": "/static/images/mouth-ulcer.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-E1.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-E2.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-1.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-2.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
-    "type": "Set design / Cinematography",
-    "image": "/static/images/set-3.webp",
-    "link_url": "",
-    "published": true
-  },
-  {
-    "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-4.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-image21.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-image22.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-image25.webp",
-    "link_url": "",
     "published": true
   },
   {
     "title": "Set design / Cinematography",
-    "caption": "",
     "type": "Set design / Cinematography",
     "image": "/static/images/set-image26.webp",
-    "link_url": "",
-    "published": true
-  },
-  {
-    "title": "Set design / Cinematography",
-    "caption": "",
-    "type": "Set design / Cinematography",
-    "image": "/static/images/set-image29.webp",
-    "link_url": "",
     "published": true
   }
 ]
