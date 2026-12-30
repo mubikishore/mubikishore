@@ -97,7 +97,7 @@ content:
         default: true
 
   - name: other
-    label: Other Things
+    label: What I do
     type: file
     path: src/_data/other.json
     format: json
@@ -111,14 +111,24 @@ content:
         label: Caption
         type: text
       - name: type
-        label: Type (e.g. 35mm, BTS, Photography)
-        type: string
+        label: Category (controls the What I do filter)
+        type: select
+        required: true
+        options:
+          values:
+            - Direction
+            - Cinematography
+            - Edit + Colour
+            - Creative direction
+            - Set design
+            - Set design / Cinematography
+            - Poster
+            - 35mm
+            - Flash
+            - { value: Studio, label: "Studio (shows in All only)" }
       - name: image
         label: Image
         type: image
-      - name: link_url
-        label: Link URL
-        type: string
       - name: published
         label: Published
         type: boolean
